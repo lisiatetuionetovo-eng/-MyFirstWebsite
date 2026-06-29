@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Random Fun Facts</title>
+  <style>
+    :root{
+      --bg1:#0f172a;
+      --bg2:#0b1220;
+      --card:#0b1226;
+      --accent:#7c3aed;
+      --muted:#94a3b8;
+      --glass: rgba(255,255,255,0.04);
+    }
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+    body{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      background:linear-gradient(135deg,var(--bg1),var(--bg2));
+      color:#e6eef8;
+    }
+    .wrap{
+      width:100%;
+      max-width:760px;
+      text-align:center;
+    }
+    header{
+      margin-bottom:18px;
+    }
+    h1{margin:0;font-size:1.4rem;letter-spacing:-0.02em;}
+    p.lead{margin:6px 0 0;color:var(--muted);font-size:0.95rem;}
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.03);
+      padding:28px;
+      border-radius:14px;
+      box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+      backdrop-filter: blur(6px);
+    }
+    .fact{
+      min-height:84px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:1.15rem;
+      line-height:1.4;
+      margin-bottom:18px;
+      padding:12px 18px;
+      border-radius:10px;
+      background:linear-gradient(90deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+      transition: transform .22s ease, opacity .22s ease;
+      opacity:0;
+      transform: translateY(6px);
+    }
+    .fact.show{opacity:1; transform: translateY(0);}
+    .controls{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:center;
+      flex-wrap:wrap;
+    }
+    button, .toggle {
+      background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.04);
+      color:inherit;
+      padding:10px 14px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:600;
+    }
+    button.primary{
+      background:linear-gradient(90deg,var(--accent), #5b21b6);
+      color:white;
+      border:none;
+      box-shadow: 0 6px 20px rgba(124,58,237,0.18);
+    }
+    .small{
+      font-size:0.9rem;
+      padding:8px 10px;
+    }
+    .muted{color:var(--muted); font-size:0.88rem;}
+    .footer{
+      margin-top:12px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      color:var(--muted);
+      font-size:0.85rem;
+    }
+    .hotkeys{opacity:0.9}
+    @media (max-width:420px){
+      .fact{font-size:1rem; min-height:80px}
+      .controls{gap:8px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Random Fun Facts</h1>
+      <p class="lead">A tiny, friendly page that serves up random fun facts. Press Space for a new one.</p>
+    </header>
+
+    <main class="card" role="main" aria-live="polite">
+      <div id="fact" class="fact">Loading a fun fact…</div>
+
+      <div class="controls" role="toolbar" aria-label="Controls">
+        <button id="newFact" class="primary">New Fact</button>
+        <button id="copyFact" class="small">Copy</button>
+        <button id="tweetFact" class="small">Share</button>
+
+        <label class="toggle small" title="Toggle auto-rotate">
+          <input id="autoToggle" type="checkbox" style="margin-right:8px"> Auto
+        </label>
+      </div>
+
+      <div class="footer">
+        <div class="muted">No repeats until all facts shown • <span id="count">0</span> facts</div>
+        <div class="hotkeys muted">Space = new • C = copy • A = auto</div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // Local list of fun facts. Edit or extend as you like.
+    const facts = [
+      "Honey never spoils. Archaeologists have found 3,000-year-old honey that's still edible.",
+      "Bananas are berries, but strawberries aren't.",
+      "A day on Venus is longer than a year on Venus (it rotates very slowly).",
+      "Octopuses have three hearts and blue blood.",
+      "The Eiffel Tower can be 15 cm taller during hot days because metal expands with heat.",
+      "There are more possible iterations of a game of chess than atoms in the known universe (estimates vary, but the number is enormous).",
+      "The inventor of the frisbee was turned into a frisbee after he died—his ashes were molded into frisbees.",
+      "Wombat poop is cube-shaped.",
+      "Cleopatra lived closer in time to the Moon landing than to the building of the Great Pyramid.",
+      "Sea otters hold hands while sleeping so they don't drift apart.",
+      "A single strand of spaghetti is called a 'spaghetto'.",
+      "Cows have best friends and get stressed when separated from them.",
+      "A bolt of lightning contains enough energy to toast 100,000 slices of bread.",
+      "The word 'alphabet' comes from the first two letters of the Greek alphabet: alpha and beta.",
+      "Sloths can hold their breath longer than dolphins can—up to 40 minutes by slowing their heart rate.",
+      "The longest recorded flight of a chicken is 13 seconds.",
+      "Some turtles can breathe through their butts (a process called cloacal respiration).",
+      "In Japan there's an island inhabited almost entirely by rabbits called Ōkunoshima.",
+      "A group of flamingos is called a 'flamboyance'.",
+      "The shortest war in history was between Britain and Zanzibar in 1896; it lasted 38 minutes."
+    ];
+
+    // State to avoid repeats until all facts have been shown
+    let remaining = [...facts.keys()];
+    let currentIndex = -1;
+    const factEl = document.getElementById('fact');
+    const newBtn = document.getElementById('newFact');
+    const copyBtn = document.getElementById('copyFact');
+    const tweetBtn = document.getElementById('tweetFact');
+    const autoToggle = document.getElementById('autoToggle');
+    const countEl = document.getElementById('count');
+    let autoInterval = null;
+    const AUTO_MS = 7000;
+
+    function updateCount(){ countEl.textContent = facts.length; }
+
+    // Pick random index without immediate repeats. When exhausted, reset pool.
+    function pickRandomIndex(){
+      if(remaining.length === 0){
+        remaining = [...facts.keys()];
+      }
+      const idxInPool = Math.floor(Math.random() * remaining.length);
+      const chosen = remaining.splice(idxInPool, 1)[0];
+      // avoid showing same as current if possible: swap with next if pool had only same value left
+      if(chosen === currentIndex && remaining.length > 0){
+        remaining.push(chosen); // put it back
+        return pickRandomIndex();
+      }
+      return chosen;
+    }
+
+    function showFactByIndex(i){
+      currentIndex = i;
+      // animate fade
+      factEl.classList.remove('show');
+      setTimeout(()=> {
+        factEl.textContent = facts[i];
+        factEl.classList.add('show');
+      }, 140);
+    }
+
+    function showRandomFact(){
+      const idx = pickRandomIndex();
+      showFactByIndex(idx);
+    }
+
+    newBtn.addEventListener('click', showRandomFact);
+
+    copyBtn.addEventListener('click', async () => {
+      try{
+        await navigator.clipboard.writeText(facts[currentIndex] || "");
+        copyBtn.textContent = 'Copied!';
+        setTimeout(()=> copyBtn.textContent = 'Copy', 1200);
+      }catch(e){
+        copyBtn.textContent = 'Copy failed';
+        setTimeout(()=> copyBtn.textContent = 'Copy', 1500);
+      }
+    });
+
+    tweetBtn.addEventListener('click', () => {
+      const text = encodeURIComponent(facts[currentIndex] || "");
+      const url = `https://twitter.com/intent/tweet?text=${text}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    });
+
+    autoToggle.addEventListener('change', (e) => {
+      if(e.target.checked) startAuto();
+      else stopAuto();
+    });
+
+    function startAuto(){
+      stopAuto();
+      autoInterval = setInterval(showRandomFact, AUTO_MS);
+    }
+    function stopAuto(){
+      if(autoInterval){clearInterval(autoInterval); autoInterval = null;}
+    }
+
+    // Keyboard shortcuts: Space = new, C = copy, A = toggle auto
+    window.addEventListener('keydown', (ev) => {
+      if(ev.code === 'Space' && ev.target.tagName !== 'INPUT' && ev.target.tagName !== 'TEXTAREA'){
+        ev.preventDefault();
+        showRandomFact();
+      } else if(ev.key.toLowerCase() === 'c' && ev.target.tagName !== 'INPUT' && ev.target.tagName !== 'TEXTAREA'){
+        ev.preventDefault();
+        copyBtn.click();
+      } else if(ev.key.toLowerCase() === 'a' && ev.target.tagName !== 'INPUT' && ev.target.tagName !== 'TEXTAREA'){
+        ev.preventDefault();
+        autoToggle.checked = !autoToggle.checked;
+        autoToggle.dispatchEvent(new Event('change'));
+      }
+    });
+
+    // Initialize
+    updateCount();
+    // show one instantly
+    setTimeout(showRandomFact, 260);
+  </script>
+</body>
+</html>
